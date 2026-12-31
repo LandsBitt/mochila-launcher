@@ -7,6 +7,14 @@ segue o [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto a versã
 API interna e o formato dos arquivos ainda podem mudar entre versões menores — o que **não**
 muda é a promessa de nunca perder dado do `biblioteca.json` na migração.
 
+## [Não lançado]
+
+### Corrigido
+
+- O relatório de integridade (F8) acusava como "pasta nova" o jogo já catalogado cujo
+  executável fica numa subpasta (`Bin\`, `Binaries\Win64\`...). Agora ele reconhece a pasta
+  do jogo do mesmo jeito que o rescan do F6.
+
 ## [0.4.0-beta.1] — 2026-09-25
 
 Segunda beta. Ela resolve, sem instalar nada e sem admin, o erro de `d3dx9_XX.dll` que

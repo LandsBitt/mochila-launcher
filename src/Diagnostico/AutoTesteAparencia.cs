@@ -45,6 +45,7 @@ namespace Mochila.Diagnostico
                 TestarLegibilidadeDasPaletas(v);
                 TestarPisoDeContrasteNosDoisFundos(v);
                 TestarRelatorioDeIntegridade(v, raizReal);
+                TestarPastaNovaComExeEmSubpasta(v, raizReal);
                 TestarGeometriaDasConfiguracoes(v, raizReal);
             }
             catch (Exception ex)
@@ -429,6 +430,51 @@ namespace Mochila.Diagnostico
             v.Verificar("e o relatório admite que não procurou pasta nova",
                 tudoCerto.PastasNaoVarridas && tudoCerto.Resumo().Contains("Não há pasta escaneada"),
                 tudoCerto.Resumo());
+        }
+
+        /// <summary>
+        /// Jogo catalogado com o executável numa subpasta (<c>Bin\</c>,
+        /// <c>Binaries\Win64\</c>) não é pasta nova. O scanner devolve a pasta do JOGO, e
+        /// compará-la com a pasta do EXE acusava esses jogos a cada F8, sem conserto possível.
+        /// </summary>
+        private static void TestarPastaNovaComExeEmSubpasta(Verificador v, string raizReal)
+        {
+            v.Escrever("");
+            v.Escrever("Pasta nova: executável em subpasta");
+
+            var sandbox = PrepararSandbox(raizReal);
+            var jogos = Path.Combine(sandbox, "Jogos");
+
+            var disco = new SistemaDeArquivosSimulado();
+            var biblioteca = new Biblioteca();
+            biblioteca.PastasEscaneadas.Add("Jogos");
+
+            void Catalogar(string id, string pastaDoExe)
+            {
+                disco.AdicionarArquivos(pastaDoExe, $"{id}.exe|5.000.000");
+                biblioteca.Jogos.Add(new Jogo
+                {
+                    Id = id,
+                    Titulo = id,
+                    ExecutavelRelativo = Caminhos.ParaRelativo(Path.Combine(pastaDoExe, $"{id}.exe"))
+                });
+            }
+
+            Catalogar("um", Path.Combine(jogos, "Exe Em Bin", "Bin"));
+            Catalogar("dois", Path.Combine(jogos, "Exe Em Binaries", "Binaries", "Win64"));
+
+            var relatorio = RelatorioDeIntegridade.Montar(biblioteca, new Config(), disco);
+            v.Verificar("jogo catalogado com o exe em Bin ou Binaries não vira novidade",
+                relatorio.PastasNovas == 0, SoAsPastasNovas(relatorio));
+
+            // O contrário também importa: um card em "Corrida 2" não pode esconder a pasta
+            // "Corrida", que só começa com o mesmo nome.
+            Catalogar("tres", Path.Combine(jogos, "Corrida 2", "Bin"));
+            disco.AdicionarArquivos(Path.Combine(jogos, "Corrida", "Bin"), "corrida.exe|5.000.000");
+
+            relatorio = RelatorioDeIntegridade.Montar(biblioteca, new Config(), disco);
+            v.Verificar("e a pasta de nome parecido, sem card, continua sendo novidade",
+                SoAsPastasNovas(relatorio) == "Corrida", SoAsPastasNovas(relatorio));
         }
 
         // ---- A tela de configurações ------------------------------------------------------

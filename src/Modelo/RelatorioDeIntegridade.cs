@@ -221,12 +221,6 @@ namespace Mochila.Modelo
                 return;
             }
 
-            var jaCatalogadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var jogo in biblioteca.Jogos)
-            {
-                if (jogo.PastaDoJogo() is { } pasta) jaCatalogadas.Add(Normalizar(pasta));
-            }
-
             List<JogoDetectado> encontrados;
             try
             {
@@ -252,7 +246,10 @@ namespace Mochila.Modelo
             {
                 cancelamento.ThrowIfCancellationRequested();
 
-                if (jaCatalogadas.Contains(Normalizar(achado.PastaDoJogo))) continue;
+                // A mesma pergunta que o rescan faz, e não "a pasta do exe é esta?": com o
+                // executável em Bin\ ou Binaries\Win64\, a pasta do exe não é a do jogo, e
+                // ele seria acusado de novidade para sempre, mesmo já tendo card.
+                if (MescladorDeBiblioteca.ObterPorPastaDoJogo(biblioteca, achado.PastaDoJogo) is not null) continue;
 
                 PastasNovas++;
 
@@ -263,18 +260,6 @@ namespace Mochila.Modelo
                 _problemas.Add(new ProblemaDeIntegridade(TipoDeProblema.PastaNova,
                     $"\"{achado.TituloProposto}\" — pasta no HD sem card na biblioteca ({relativa})",
                     relativa));
-            }
-        }
-
-        private static string Normalizar(string caminho)
-        {
-            try
-            {
-                return Path.GetFullPath(caminho).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            }
-            catch (Exception)
-            {
-                return caminho.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             }
         }
     }
